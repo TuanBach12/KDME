@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kingdoor Personal Manager</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" id="metaTheme" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kingdoor">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+/* Giao diện Máy đọc sách (E-Ink): Trắng đen tương phản cao, chữ không chân rõ nét, không bóng đổ, không hiệu ứng thừa */
+:root {
+  --bg: #ffffff;
+  --paper: #f7f7f5;
+  --ink: #111111;
+  --sub: #4a4a4a;
+  --line: #111111;
+  --line-soft: #cccccc;
+  --inv-bg: #111111;
+  --inv-ink: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f0f0f;
+  --paper: #181818;
+  --ink: #f2f2f2;
+  --sub: #a8a8a8;
+  --line: #e5e5e5;
+  --line-soft: #3a3a3a;
+  --inv-bg: #f2f2f2;
+  --inv-ink: #0f0f0f;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+}
+
+.pad { padding: 14px 16px; }
+
+h1, h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  margin: 22px 0 8px;
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sub);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* Header tối giản kiểu đầu trang sách */
+.hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.hdr-l { display: flex; align-items: center; gap: 10px; }
+.hdr button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+
+/* Khối nội dung & danh sách kiểu mục lục sách */
+.box {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  padding: 12px;
+  margin: 10px 0;
+}
+
+.item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+  cursor: pointer;
+}
+.item:last-child { border-bottom: none; }
+.item:active { background: var(--paper); }
+
+.row-sp {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sub { font-size: 14px; color: var(--sub); }
+.num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mono { font-variant-numeric: tabular-nums; }
+
+/* Huy hiệu chữ trắng đen sắc nét */
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--bg);
+}
+.badge-fill {
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+  border-color: var(--inv-bg);
+}
+
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* Form nhập liệu gọn gàng */
+label {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub);
+}
+
+input, select, textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 11px;
+  margin-top: 4px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--line);
+  outline-offset: -2px;
+}
+
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+  flex-shrink: 0;
+}
+
+.chk {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* Nút bấm E-ink: Đen đặc (chính) & Viền đen nền trắng (phụ) */
+button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 11px 14px;
+  min-height: 44px;
+  border: 1.5px solid var(--line);
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+  cursor: pointer;
+}
+button:active { opacity: 0.75; }
+
+.b2 {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.bd {
+  background: var(--bg);
+  color: var(--ink);
+  border-style: dashed;
+}
+
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.row > * { flex: 1; }
+
+/* Thanh điều hướng chân trang kiểu thanh phân trang máy đọc sách */
+nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  background: var(--bg);
+  border-top: 2px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+nav button {
+  flex: 1;
+  border: 0;
+  border-right: 1px solid var(--line-soft);
+  background: var(--bg);
+  color: var(--sub);
+  padding: 13px 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+nav button:last-child { border-right: 0; }
+nav button.on {
+  background: var(--inv-bg);
+  color: var(--inv-ink);
+  font-weight: 700;
+}
+
+/* Hàng chia đợt thanh toán */
+.tr {
+  display: grid;
+  grid-template-columns: 46px 1fr 54px 104px 34px;
+  gap: 5px;
+  align-items: center;
+  margin: 8px 0;
+}
+.tr input { margin: 0; padding: 8px 6px; font-size: 14px; }
+.tr button { padding: 0; min-height: 36px; }
+
+/* Vùng hiển thị mã QR */
+#qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+#qr img, #qr canvas {
+  max-width: 230px;
+  max-height: 230px;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  padding: 8px;
+}
+.qr-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+textarea { min-height: 240px; line-height: 1.45; }
+
+details {
+  border: 1.5px solid var(--line);
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+summary {
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.7/dexie.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<script>
+const db = new Dexie('kingdoor');
+db.version(2).stores({
+  orders: 'id,code',
+  accounts: 'id'
+});
+
+const $ = s => document.querySelector(s);
+const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const M = n => (Math.round(n) || 0).toLocaleString('vi-VN') + 'đ';
+const N = v => +String(v).replace(/\D/g, '') || 0;
+const F = n => n ? n.toLocaleString('vi-VN') : '';
+const T = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const today = () => new Date().toISOString().slice(0, 10);
+const noacc = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toUpperCase();
+
+const BANKS = {
+  '970403': 'Sacombank',
+  '970436': 'Vietcombank',
+  '970407': 'Techcombank',
+  '970422': 'MB Bank',
+  '970416': 'ACB',
+  '970418': 'BIDV',
+  '970415': 'VietinBank',
+  '970432': 'VPBank',
+  '970423': 'TPBank',
+  '970405': 'Agribank',
+  '970443': 'SHB',
+  '970437': 'HDBank',
+  '970441': 'VIB',
+  '970426': 'MSB',
+  '970448': 'OCB',
+  '970440': 'SeABank',
+  '970431': 'Eximbank',
+  '970449': 'LPBank (LienVietPostBank)',
+  '970428': 'Nam A Bank',
+  '970409': 'Bac A Bank',
+  '970412': 'PVcomBank',
+  '970425': 'ABBank',
+  '970438': 'BaoViet Bank',
+  '970452': 'KienLongBank',
+  '970433': 'VietBank',
+  '970430': 'PG Bank',
+  '970400': 'Saigonbank',
+  '970446': 'Co-opBank',
+  '970454': 'VietCapital Bank (BVBank)',
+  '970427': 'VietABank',
+  '970429': 'SCB',
+  '970419': 'NCB',
+  '970414': 'OceanBank (MBV)',
+  '970444': 'CBBank',
+  '970439': 'Public Bank',
+  '970424': 'Shinhan Bank',
+  '970457': 'Woori Bank',
+  '970458': 'UOB',
+  '458761': 'HSBC',
+  '970410': 'Standard Chartered',
+  '422589': 'CIMB',
+  '963388': 'Timo (BVBank)',
+  '546034': 'CAKE (VPBank)',
+  '546035': 'Ubank (VPBank)',
+  'OTHER': 'Ngân hàng khác'
+};
+
+const ST = ['Mới tạo', 'Đang sản xuất', 'Đang giao hàng', 'Đang lắp đặt', 'Chờ nghiệm thu', 'Đã hoàn tất'];
+const TPL = {
+  1: [['Khi đặt sản xuất', 40], ['Khi giao hàng', 40], ['Khi lắp đặt và nghiệm thu', 20]],
+  2: [['Khi đặt sản xuất', 80], ['Khi giao hàng đến chành xe', 20]]
+};
+
+let S = { tab: 'home', v: null, o: [], a: [], q: '', theme: localStorage.getItem('kd_theme') || 'auto' };
+let D, NT, NEW_QR_DATA = '';
+
+// ---------- Chế độ Ngày / Đêm tự động (E-ink Sáng / Đêm) ----------
+const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const isDark = S.theme === 'dark' || (S.theme === 'auto' && mqDark.matches);
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  const meta = $('#metaTheme');
+  if (meta) meta.setAttribute('content', isDark ? '#0f0f0f' : '#ffffff');
+}
+mqDark.addEventListener('change', () => { if (S.theme === 'auto') applyTheme(); });
+function setTheme(mode) {
+  S.theme = mode;
+  localStorage.setItem('kd_theme', mode);
+  applyTheme();
+  render();
+}
+function cycleTheme() {
+  const order = ['auto', 'light', 'dark'];
+  setTheme(order[(order.indexOf(S.theme) + 1) % order.length]);
+}
+function themeLabel() {
+  return S.theme === 'auto' ? 'Tự động' : S.theme === 'light' ? 'Ban ngày' : 'Ban đêm';
+}
+applyTheme();
+
+// ---------- Helpers ----------
+const paid = o => T(o.pays, p => p.amt);
+const owed = o => o.total - paid(o);
+const tpd = (o, i) => T(o.pays.filter(p => p.t == i), p => p.amt);
+const get = id => S.o.find(o => o.id == id);
+const ps = o => {
+  const p = paid(o);
+  return p <= 0 ? ['Chưa thu', 0] : p < o.total ? ['Thu một phần', 0] : ['Đã thu đủ', 1];
+};
+const late = o => owed(o) > 0 && o.due && o.due < today();
+
+function bankName(a) {
+  if (!a) return '';
+  if (a.bin === 'OTHER') return a.customBank || 'Ngân hàng khác';
+  return BANKS[a.bin] || a.bin;
+}
+
+function accDisplayName(accId) {
+  if (!accId) return '';
+  if (accId === 'CASH') return 'Tiền mặt';
+  const a = S.a.find(x => x.id == accId);
+  return a ? `${a.holder} · ${bankName(a)} (${a.num})` : '';
+}
+
+async function load() {
+  S.o = await db.orders.toArray();
+  S.a = await db.accounts.toArray();
+  render();
+}
+
+function calc(d) {
+  const net = d.base + d.up - d.down - d.disc;
+  d.vatAmt = d.vat && d.vm == 'excl' ? Math.round(net * d.rate / 100) : 0;
+  d.total = net + d.vatAmt;
+  const n = d.terms.length;
+  if (n && d.terms.every(t => t.p != null)) {
+    const full = T(d.terms, t => t.p) == 100;
+    let s = 0;
+    d.terms.forEach((t, i) => {
+      t.a = full && i == n - 1 ? d.total - s : Math.round(d.total * t.p / 100);
+      s += t.a;
+    });
+  }
+}
+
+function defaultAccId() {
+  return (S.a.find(a => a.def) || S.a[0] || {}).id || '';
+}
+
+// ---------- Render chính ----------
+function render() {
+  const a = $('#app'), t = S.v?.t;
+  a.innerHTML = t == 'form' ? formV() : t == 'det' ? detV() : t == 'pay' ? payV() : t == 'ntc' ? ntcV() : tabV() + nav();
+  if (t == 'form') fs();
+  if (t == 'ntc') drawQR();
+  scrollTo(0, 0);
+}
+
+const nav = () => `
+<nav>
+  ${[['home', 'Tổng quan'], ['orders', 'Đơn hàng'], ['debt', 'Công nợ'], ['set', 'Cài đặt']].map(([k, l]) =>
+    `<button class="${S.tab == k ? 'on' : ''}" onclick="S.tab='${k}';render()">${l}</button>`
+  ).join('')}
+</nav>`;
+
+const card = o => {
+  const [s, full] = ps(o);
+  const isLate = late(o);
+  return `<div class="item" onclick="op('${o.id}')">
+    <div class="row-sp">
+      <b>${E(o.code)} · ${E(o.name)}</b>
+      <span class="badge ${isLate ? 'badge-fill' : ''}">${isLate ? 'Quá hạn' : ST[o.st]}</span>
+    </div>
+    <div class="row-sp" style="margin-top:4px">
+      <span class="sub">${E(o.desc || '—')}</span>
+      <b class="mono">${owed(o) > 0 ? 'Còn ' + M(owed(o)) : s}</b>
+    </div>
+    ${isLate ? `<div class="sub" style="margin-top:2px">Hạn thanh toán: ${o.due}</div>` : ''}
+  </div>`;
+};
+
+function tabV() {
+  const o = S.o, t = S.tab;
+
+  if (t == 'home') {
+    const tot = T(o, x => x.total), pd = T(o, paid), dn = o.filter(x => x.st == 5).length;
+    const sec = (h, l) => l.length ? `<h3>${h} (${l.length})</h3><div>${l.map(card).join('')}</div>` : '';
+    const soon = o.filter(x => owed(x) > 0 && x.due && x.due >= today() && x.due <= new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
+
+    return `
+    <div class="hdr">
+      <h1>KINGDOOR</h1>
+      <div style="display:flex;gap:6px">
+        <button class="b2" onclick="cycleTheme()">${themeLabel()}</button>
+        <button onclick="newO()">+ Tạo đơn</button>
+      </div>
+    </div>
+    <div class="pad">
+      <div class="box">
+        <div class="row-sp"><span class="sub">Tổng giá trị đơn</span><span class="num">${M(tot)}</span></div>
+        <div class="row-sp" style="margin-top:6px"><span class="sub">Đã thu</span><span class="num">${M(pd)}</span></div>
+        <div style="border-top:1px solid var(--line-soft);margin:8px 0"></div>
+        <div class="row-sp"><b>Còn phải thu</b><span class="num">${M(tot - pd)}</span></div>
+        <div class="row-sp" style="margin-top:8px">
+          <span class="sub">Đang làm: <b>${o.length - dn}</b> đơn</span>
+          <span class="sub">Hoàn tất: <b>${dn}</b> đơn</span>
+        </div>
+      </div>
+
+      ${sec('Quá hạn thanh toán', o.filter(late))}
+      ${sec('Sắp đến hạn (3 ngày)', soon)}
+      ${sec('Đang có công nợ', o.filter(x => owed(x) > 0 && !late(x)))}
+      ${sec('Đã thu đủ · Chờ hoàn tất', o.filter(x => owed(x) <= 0 && x.st < 5))}
+      ${o.length ? '' : '<p class="sub" style="margin-top:20px">Chưa có đơn hàng nào. Bấm “+ Tạo đơn” ở góc trên để bắt đầu.</p>'}
+    </div>`;
+  }
+
+  if (t == 'orders') {
+    return `
+    <div class="hdr">
+      <h1>ĐƠN HÀNG (${o.length})</h1>
+      <button onclick="newO()">+ Tạo đơn</button>
+    </div>
+    <div class="pad">
+      <input placeholder="Tìm mã đơn, tên khách, số điện thoại..." value="${E(S.q)}" oninput="S.q=this.value;lst()">
+      <div id="ls" style="margin-top:8px">${ol()}</div>
+    </div>`;
+  }
+
+  if (t == 'debt') {
+    const l = o.filter(x => owed(x) > 0).sort((a, b) => owed(b) - owed(a));
+    return `
+    <div class="hdr">
+      <h1>CÔNG NỢ</h1>
+      <span class="badge">${l.length} đơn</span>
+    </div>
+    <div class="pad">
+      <div class="box">
+        <div class="row-sp"><b>Tổng công nợ còn lại</b><span class="num">${M(T(l, owed))}</span></div>
+      </div>
+      <div>${l.map(card).join('') || '<p class="sub">Không có công nợ tồn đọng.</p>'}</div>
+    </div>`;
+  }
+
+  return setV();
+}
+
+const ol = () => {
+  const q = noacc(S.q);
+  return [...S.o].sort((a, b) => b.date.localeCompare(a.date))
+    .filter(o => !q || noacc(o.code + o.name + o.phone).includes(q))
+    .map(card).join('') || '<p class="sub">Không tìm thấy đơn hàng nào.</p>';
+};
+const lst = () => $('#ls').innerHTML = ol();
+const op = id => { S.v = { t: 'det', id }; render(); };
+const back = () => { S.v = null; render(); };
+
+// ---------- Form tạo / sửa đơn ----------
+function newO() {
+  D = {
+    new: 1,
+    id: uid(),
+    code: 'KD' + today().replace(/-/g, '').slice(2) + (S.o.length + 1),
+    date: today(),
+    name: '',
+    phone: '',
+    addr: '',
+    desc: '',
+    note: '',
+    base: 0,
+    up: 0,
+    down: 0,
+    disc: 0,
+    vat: 0,
+    vm: 'incl',
+    rate: 8,
+    total: 0,
+    acc: defaultAccId(),
+    due: '',
+    st: 0,
+    terms: [],
+    pays: []
+  };
+  tpl(1);
+}
+
+function edit(id) {
+  D = structuredClone(get(id));
+  S.v = { t: 'form' };
+  render();
+}
+
+function tpl(k) {
+  D.terms = k ? TPL[k].map(([l, p]) => ({ l, p, a: 0 })) : [{ l: 'Đợt 1', p: null, a: 0 }];
+  calc(D);
+  S.v = { t: 'form' };
+  render();
+}
+
+const I = (l, k, ty = 'text', x = '') => `<label>${l}<input type="${ty}" value="${E(D[k])}" ${x} oninput="D['${k}']=this.value"></label>`;
+const MI = (l, k) => `<label>${l}<input inputmode="numeric" value="${F(D[k])}" oninput="sm('${k}',this)"></label>`;
+function sm(k, el) { D[k] = N(el.value); el.value = F(D[k]); fs(); }
+
+function accOptions(selectedId, includeCash = true) {
+  const list = S.a.map(a =>
+    `<option value="${a.id}" ${selectedId == a.id ? 'selected' : ''}>${E(a.holder)} · ${E(bankName(a))} (${E(a.num)})${a.note ? ' - ' + E(a.note) : ''}</option>`
+  ).join('');
+  const cashOpt = includeCash ? `<option value="CASH" ${selectedId == 'CASH' ? 'selected' : ''}>Tiền mặt</option>` : '';
+  return list + cashOpt || '<option value="">Chưa có tài khoản (thêm ở Cài đặt)</option>';
+}
+
+function formV() {
+  return `
+  <div class="hdr">
+    <div class="hdr-l">
+      <button class="b2" onclick="${D.new ? 'back()' : `op('${D.id}')`}">← Hủy</button>
+      <h1>${D.new ? 'TẠO ĐƠN MỚI' : 'SỬA ĐƠN HÀNG'}</h1>
+    </div>
+    <button onclick="save()">Lưu</button>
+  </div>
+  <div class="pad">
+    <datalist id="cu">${[...new Set(S.o.map(o => o.name))].map(n => `<option value="${E(n)}">`).join('')}</datalist>
+
+    <h3>1. Thông tin khách & đơn</h3>
+    <div class="g2">${I('Mã đơn', 'code')}${I('Ngày tạo', 'date', 'date')}</div>
+    ${I('Tên khách hàng', 'name', 'text', 'list="cu" onchange="pick(this.value)"')}
+    <div class="g2">${I('Số điện thoại', 'phone', 'tel')}${I('Hạn thanh toán', 'due', 'date')}</div>
+    ${I('Địa chỉ giao hàng', 'addr')}
+    ${I('Nội dung đơn (VD: 7 cánh - Bảo Lộc)', 'desc')}
+    ${I('Ghi chú', 'note')}
+
+    <h3>2. Giá trị & Thuế</h3>
+    ${MI('Giá trị ban đầu', 'base')}
+    <div class="g2">${MI('Phát sinh tăng', 'up')}${MI('Phát sinh giảm', 'down')}</div>
+    ${MI('Chiết khấu', 'disc')}
+    <div class="g2">
+      <label>Thuế VAT<select onchange="D.vat=+this.value;calc(D);render()">
+        <option value="0" ${D.vat ? '' : 'selected'}>Không VAT</option>
+        <option value="1" ${D.vat ? 'selected' : ''}>Có VAT</option>
+      </select></label>
+      ${D.vat ? `<label>Thuế suất (%)<input inputmode="decimal" value="${D.rate}" oninput="D.rate=+this.value||0;fs()"></label>` : '<div></div>'}
+    </div>
+    ${D.vat ? `<label>Cách tính VAT<select onchange="D.vm=this.value;fs()">
+      <option value="incl" ${D.vm == 'incl' ? 'selected' : ''}>Giá đã gồm VAT (không cộng thêm)</option>
+      <option value="excl" ${D.vm == 'excl' ? 'selected' : ''}>Giá chưa gồm VAT (cộng thêm)</option>
+    </select></label>` : ''}
+
+    <label>Tài khoản / Hình thức nhận tiền mặc định<select onchange="D.acc=this.value">${accOptions(D.acc, true)}</select></label>
+    <div class="box" id="sm"></div>
+
+    <h3>3. Chia đợt thanh toán</h3>
+    <div class="row" style="margin-top:4px">
+      <button class="b2" onclick="tpl(1)">40-40-20 (Lắp đặt)</button>
+      <button class="b2" onclick="tpl(2)">80-20 (Giao xe)</button>
+      <button class="b2" onclick="tpl(0)">Tự nhập</button>
+    </div>
+    ${D.terms.map((t, i) => `
+      <div class="tr">
+        <span class="sub">Đợt ${i + 1}</span>
+        <input value="${E(t.l)}" placeholder="Nội dung" oninput="D.terms[${i}].l=this.value">
+        <input id="tp${i}" value="${t.p ?? ''}" inputmode="decimal" placeholder="%" oninput="tpc(${i},this.value)">
+        <input id="ta${i}" inputmode="numeric" oninput="tac(${i},this)">
+        <button class="bd" onclick="D.terms.splice(${i},1);render()">×</button>
+      </div>`).join('')}
+    <button class="b2" style="width:100%" onclick="D.terms.push({l:'',p:null,a:0});render()">+ Thêm đợt</button>
+
+    <label>Tiến độ hiện tại<select onchange="D.st=+this.value">${ST.map((s, i) => `<option value="${i}" ${D.st == i ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <div class="row"><button onclick="save()">Lưu đơn hàng</button></div>
+  </div>`;
+}
+
+function pick(n) {
+  const o = S.o.find(x => x.name == n);
+  if (!o) return;
+  if (!D.phone) D.phone = o.phone;
+  if (!D.addr) D.addr = o.addr;
+  render();
+}
+function tpc(i, v) { D.terms[i].p = v === '' ? null : +v; fs(); }
+function tac(i, el) { D.terms[i].a = N(el.value); D.terms[i].p = null; el.value = F(D.terms[i].a); $('#tp' + i).value = ''; fs(); }
+function fs() {
+  calc(D);
+  D.terms.forEach((t, i) => {
+    const e = $('#ta' + i);
+    if (e && e !== document.activeElement) e.value = F(t.a);
+  });
+  const net = D.base + D.up - D.down - D.disc, df = D.total - T(D.terms, t => t.a);
+  $('#sm').innerHTML = `
+    <div class="row-sp"><span class="sub">Sau điều chỉnh</span><span class="mono">${M(net)}</span></div>
+    ${D.vatAmt ? `<div class="row-sp"><span class="sub">VAT (${D.rate}%)</span><span class="mono">${M(D.vatAmt)}</span></div>` : D.vat ? '<div class="sub">Giá đã bao gồm VAT.</div>' : ''}
+    <div class="row-sp" style="margin-top:4px"><b>TỔNG THANH TOÁN</b><span class="num">${M(D.total)}</span></div>
+    <div class="sub" style="margin-top:4px"><b>${df ? '⚠ Các đợt đang lệch ' + M(df) : '✓ Tổng các đợt đã khớp'}</b></div>`;
+}
+async function save() {
+  calc(D);
+  if (!D.name.trim() || !D.code.trim()) return alert('Vui lòng nhập mã đơn và tên khách.');
+  if (!D.terms.length || T(D.terms, t => t.a) != D.total) return alert('Tổng tiền các đợt phải bằng ' + M(D.total));
+  const o = { ...D };
+  delete o.new;
+  await db.orders.put(o);
+  S.v = { t: 'det', id: o.id };
+  await load();
+}
+
+// ---------- Chi tiết đơn ----------
+function detV() {
+  const o = get(S.v.id);
+  if (!o) return back(), '';
+  const [s, full] = ps(o);
+  return `
+  <div class="hdr">
+    <div class="hdr-l">
+      <button class="b2" onclick="back()">← Danh sách</button>
+      <h1>${E(o.code)}</h1>
+    </div>
+    <button class="b2" onclick="edit('${o.id}')">Sửa</button>
+  </div>
+  <div class="pad">
+    <div class="box">
+      <div class="row-sp">
+        <b style="font-size:18px">${E(o.name)}</b>
+        <span class="badge ${full ? 'badge-fill' : ''}">${s}</span>
+      </div>
+      ${o.phone || o.addr ? `<div class="sub" style="margin-top:4px">${E(o.phone)}${o.phone && o.addr ? ' · ' : ''}${E(o.addr)}</div>` : ''}
+      ${o.desc ? `<div style="margin-top:6px">${E(o.desc)}</div>` : ''}
+      ${o.note ? `<div class="sub" style="margin-top:4px">Ghi chú: ${E(o.note)}</div>` : ''}
+      ${o.acc ? `<div class="sub" style="margin-top:4px">Thu qua: <b>${E(accDisplayName(o.acc))}</b></div>` : ''}
+
+      <div style="border-top:1px solid var(--line-soft);margin:10px 0"></div>
+      <div class="row-sp"><span class="sub">Tổng giá trị</span><b class="mono">${M(o.total)}</b></div>
+      <div class="row-sp"><span class="sub">Đã nhận</span><b class="mono">${M(paid(o))}</b></div>
+      <div class="row-sp"><b>Còn phải thu</b><span class="num">${M(owed(o))}</span></div>
+    </div>
+
+    <div class="row">
+      <button onclick="S.v={t:'pay',id:'${o.id}'};render()">+ Ghi nhận thu tiền</button>
+      <button class="b2" onclick="ntc('${o.id}','all')">Tạo thông báo / QR</button>
+    </div>
+
+    <label>Tiến độ đơn hàng
+      <select onchange="stt('${o.id}',this.value)">
+        ${ST.map((x, i) => `<option value="${i}" ${o.st == i ? 'selected' : ''}>${x}</option>`).join('')}
+      </select>
+    </label>
+
+    <h3>Các đợt thanh toán</h3>
+    <div>
+      ${o.terms.map((t, i) => {
+        const p = tpd(o, i), r = t.a - p;
+        return `<div class="item" style="cursor:default">
+          <div class="row-sp"><b>Đợt ${i + 1}: ${E(t.l)}</b><b class="mono">${M(t.a)}</b></div>
+          <div class="row-sp" style="margin-top:4px">
+            <span class="sub">Đã thu: ${M(p)}</span>
+            <span class="badge ${r <= 0 ? 'badge-fill' : ''}">${r > 0 ? 'Còn ' + M(r) : 'Đã đủ'}</span>
+          </div>
+          ${r > 0 ? `<button class="b2" style="margin-top:8px;min-height:36px;padding:6px 12px;font-size:13px" onclick="ntc('${o.id}',${i})">Gửi thông báo & QR đợt ${i + 1}</button>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <h3>Lịch sử đã thu (${o.pays.length})</h3>
+    <div>
+      ${o.pays.length ? o.pays.map(p => `
+        <div class="item" style="cursor:default">
+          <div class="row-sp"><b class="mono">${M(p.amt)}</b><span class="sub">${p.d} · Đợt ${p.t + 1}</span></div>
+          ${p.acc ? `<div class="sub">Hình thức: ${E(accDisplayName(p.acc))}</div>` : ''}
+          <div class="row-sp" style="margin-top:4px">
+            <span class="sub">${E(p.note || '')}</span>
+            <button class="bd" style="min-height:30px;padding:2px 10px;font-size:13px" onclick="dp('${o.id}','${p.id}')">Xóa</button>
+          </div>
+        </div>`).join('') : '<p class="sub">Chưa ghi nhận khoản thanh toán nào.</p>'}
+    </div>
+
+    <div style="margin-top:24px">
+      <button class="bd" style="width:100%" onclick="delO('${o.id}')">Xóa đơn hàng này</button>
+    </div>
+  </div>`;
+}
+
+async function stt(id, v) { const o = get(id); o.st = +v; await db.orders.put(o); await load(); }
+async function dp(id, pid) { if (!confirm('Xóa khoản thanh toán này?')) return; const o = get(id); o.pays = o.pays.filter(p => p.id != pid); await db.orders.put(o); await load(); }
+async function delO(id) { if (!confirm('Xóa đơn hàng và toàn bộ lịch sử thanh toán?')) return; await db.orders.delete(id); S.v = null; await load(); }
+
+// ---------- Ghi nhận thanh toán ----------
+function payV() {
+  const o = get(S.v.id), i0 = o.terms.findIndex((t, i) => t.a - tpd(o, i) > 0);
+  const defAcc = o.acc || defaultAccId() || 'CASH';
+  return `
+  <div class="hdr">
+    <div class="hdr-l">
+      <button class="b2" onclick="op('${o.id}')">← Hủy</button>
+      <h1>GHI NHẬN THU TIỀN</h1>
+    </div>
+  </div>
+  <div class="pad">
+    <label>Đợt thanh toán<select id="pt" onchange="$('#pa').value=F(Math.max(0,${JSON.stringify(o.terms.map((t, i) => t.a - tpd(o, i)))}[this.value]))">
+      ${o.terms.map((t, i) => `<option value="${i}" ${i == i0 ? 'selected' : ''}>Đợt ${i + 1} - còn ${M(t.a - tpd(o, i))}</option>`).join('')}
+    </select></label>
+    <label>Khách đóng vào (Tài khoản / Tiền mặt)<select id="pacc">${accOptions(defAcc, true)}</select></label>
+    <label>Số tiền nhận<input id="pa" inputmode="numeric" value="${F(i0 >= 0 ? o.terms[i0].a - tpd(o, i0) : 0)}" oninput="this.value=F(N(this.value))"></label>
+    <label>Ngày nhận<input id="pd" type="date" value="${today()}"></label>
+    <label>Ghi chú<input id="pn"></label>
+    <div class="row"><button onclick="addPay('${o.id}')">Lưu khoản thanh toán</button></div>
+  </div>`;
+}
+async function addPay(id) {
+  const o = get(id), amt = N($('#pa').value);
+  if (!amt) return alert('Vui lòng nhập số tiền.');
+  o.pays.push({ id: uid(), d: $('#pd').value, amt, t: +$('#pt').value, acc: $('#pacc').value, note: $('#pn').value });
+  await db.orders.put(o);
+  S.v = { t: 'det', id };
+  await load();
+}
+
+// ---------- QR + Thông báo ----------
+function vqr(a, amt, msg) {
+  const f = (i, v) => i + String(v.length).padStart(2, '0') + v;
+  let s = f('00', '01') + f('01', amt ? '12' : '11') +
+    f('38', f('00', 'A000000727') + f('01', f('00', a.bin) + f('01', a.num)) + f('02', 'QRIBFTTA')) +
+    f('53', '704') + (amt ? f('54', String(amt)) : '') + f('58', 'VN') + (msg ? f('62', f('08', msg)) : '') + '6304';
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) {
+    c ^= s.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+  }
+  return s + c.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function ntc(id, mode) {
+  const o = get(id);
+  const k = mode == 'qr' || mode == 'all' ? o.terms.findIndex((t, i) => t.a - tpd(o, i) > 0) : mode;
+  NT = {
+    id,
+    mode: mode == 'qr' ? k : mode,
+    acc: o.acc || defaultAccId() || 'CASH',
+    inv: o.vat ? 'yes' : 'no',
+    buyerType: o.vat ? 'company' : 'personal',
+    noteCCCD: false,
+    noteCorp: !!o.vat
+  };
+  NT.text = gen(o);
+  S.v = { t: 'ntc' };
+  render();
+}
+
+function gen(o) {
+  const m = NT.mode;
+  const head = `${o.code} - ${o.name}${o.desc ? ' - ' + o.desc : ''}`;
+
+  if (m == 'rec') {
+    const p = o.pays[o.pays.length - 1];
+    const via = p?.acc ? `\nHình thức thanh toán: ${accDisplayName(p.acc)}.` : '';
+    return `✅ XÁC NHẬN ĐÃ NHẬN TIỀN\n\n${head}\n\nĐã nhận: ${p ? M(p.amt) : '0đ'}${p ? ` (${p.d}, đợt ${p.t + 1})` : ''}.${via}\nTổng đã thanh toán: ${M(paid(o))}.\nCòn lại: ${M(owed(o))}.\n\nCảm ơn quý khách!`;
+  }
+
+  const ts = typeof m == 'number' ? [m] : o.terms.map((_, i) => i);
+  const invLine = `🧾 Hóa đơn GTGT (VAT): ${NT.inv === 'yes' ? 'Có xuất hóa đơn' : 'Không xuất hóa đơn'} (${NT.buyerType === 'company' ? 'Khách hàng Công ty / Doanh nghiệp' : 'Khách hàng Cá nhân'}).`;
+
+  let extraNotes = [];
+  if (NT.noteCCCD) {
+    extraNotes.push('📌 Lưu ý: Quý khách vui lòng cung cấp số CCCD để hoàn tất thông tin chứng từ mua hàng.');
+  }
+  if (NT.noteCorp) {
+    extraNotes.push('📌 Lưu ý: Quý khách vui lòng thanh toán từ tài khoản ngân hàng của Công ty và cung cấp thông tin xuất hóa đơn (Tên công ty, Mã số thuế, Địa chỉ) để hợp lệ chứng từ.');
+  }
+  const notesBlock = extraNotes.length ? '\n\n' + extraNotes.join('\n') : '';
+
+  let pay = '';
+  if (NT.acc === 'CASH') {
+    pay = `\n🔷 HÌNH THỨC THANH TOÁN:\n\nThanh toán bằng tiền mặt trực tiếp.`;
+  } else {
+    const a = S.a.find(x => x.id == NT.acc);
+    if (a) {
+      pay = `\n🔷 THÔNG TIN CHUYỂN KHOẢN:\n\nChủ tài khoản: ${a.holder}.\nSố tài khoản: ${a.num}.\nNgân hàng: ${bankName(a)}.`;
+    }
+  }
+
+  return `📦 THÔNG TIN ĐƠN HÀNG:\n\n${head}\n\n🔷 TỔNG GIÁ TRỊ: ${M(o.total)}\n${invLine}\n\n${ts.map(i => {
+    const t = o.terms[i], r = t.a - tpd(o, i);
+    return `- Đợt ${i + 1} - ${t.l}: ${M(t.a)}${tpd(o, i) && r > 0 ? ` (còn ${M(r)})` : r <= 0 ? ' ✅ đã nhận' : ''}.`;
+  }).join('\n')}${notesBlock}\n${pay}`;
+}
+
+function updateNtc() {
+  NT.text = gen(get(NT.id));
+  render();
+}
+
+function ntcV() {
+  const o = get(NT.id);
+  const isRec = NT.mode === 'rec';
+  return `
+  <div class="hdr">
+    <div class="hdr-l">
+      <button class="b2" onclick="op('${o.id}')">← Đơn hàng</button>
+      <h1>THÔNG BÁO & QR</h1>
+    </div>
+  </div>
+  <div class="pad">
+    <label>Loại thông báo
+      <select onchange="NT.mode=this.value=='rec'?'rec':this.value=='all'?'all':+this.value;updateNtc()">
+        <option value="all" ${NT.mode == 'all' ? 'selected' : ''}>Thông báo tổng đơn (tất cả các đợt)</option>
+        ${o.terms.map((t, i) => `<option value="${i}" ${NT.mode === i ? 'selected' : ''}>Đợt ${i + 1} - ${E(t.l)}</option>`).join('')}
+        <option value="rec" ${NT.mode == 'rec' ? 'selected' : ''}>Xác nhận đã nhận tiền</option>
+      </select>
+    </label>
+
+    ${!isRec ? `
+    <div class="box">
+      <b>Tùy chọn hóa đơn & tài khoản nhận</b>
+      <div class="g2">
+        <label>Lấy hóa đơn?
+          <select onchange="NT.inv=this.value;updateNtc()">
+            <option value="no" ${NT.inv === 'no' ? 'selected' : ''}>Không lấy hóa đơn</option>
+            <option value="yes" ${NT.inv === 'yes' ? 'selected' : ''}>Có lấy hóa đơn</option>
+          </select>
+        </label>
+        <label>Diện mua hàng
+          <select onchange="NT.buyerType=this.value;updateNtc()">
+            <option value="personal" ${NT.buyerType === 'personal' ? 'selected' : ''}>Cá nhân</option>
+            <option value="company" ${NT.buyerType === 'company' ? 'selected' : ''}>Công ty</option>
+          </select>
+        </label>
+      </div>
+
+      <div style="margin-top:8px">
+        <label class="chk">
+          <input type="checkbox" ${NT.noteCCCD ? 'checked' : ''} onchange="NT.noteCCCD=this.checked;updateNtc()">
+          <span>Gửi kèm yêu cầu cung cấp số CCCD</span>
+        </label>
+        <label class="chk">
+          <input type="checkbox" ${NT.noteCorp ? 'checked' : ''} onchange="NT.noteCorp=this.checked;updateNtc()">
+          <span>Gửi kèm yêu cầu chuyển từ TK Công ty & thông tin xuất hóa đơn</span>
+        </label>
+      </div>
+
+      <label>Khách đóng tiền vào
+        <select onchange="NT.acc=this.value;updateNtc()">${accOptions(NT.acc, true)}</select>
+      </label>
+    </div>` : ''}
+
+    <div id="qr"></div>
+    <div id="qi" class="sub" style="text-align:center"></div>
+
+    <label>Nội dung gửi khách (sửa trực tiếp nếu cần)
+      <textarea id="nt" oninput="NT.text=this.value">${E(NT.text)}</textarea>
+    </label>
+
+    <div class="row">
+      <button onclick="shareN()">Chia sẻ Zalo</button>
+      <button class="b2" onclick="navigator.clipboard.writeText($('#nt').value).then(()=>alert('Đã sao chép nội dung'))">Sao chép</button>
+    </div>
+    <div class="row">
+      <button class="b2" onclick="saveQR()">Lưu / Gửi ảnh QR</button>
+    </div>
+  </div>`;
+}
+
+function drawQR() {
+  const o = get(NT.id), m = NT.mode;
+  NT.hasQr = 0;
+  NT.qrImgUrl = null;
+  $('#qr').innerHTML = '';
+  $('#qi').textContent = '';
+
+  if (m === 'rec' || NT.acc === 'CASH') return;
+  const a = S.a.find(x => x.id == NT.acc);
+  if (!a) return;
+
+  const i = typeof m == 'number' ? m : m == 'all' ? o.terms.findIndex((t, j) => t.a - tpd(o, j) > 0) : -1;
+  const amt = i >= 0 ? Math.max(0, o.terms[i].a - tpd(o, i)) : 0;
+  const msg = i >= 0 ? `${o.code} ${noacc(o.name)} DOT ${i + 1}`.slice(0, 50) : `${o.code} ${noacc(o.name)}`.slice(0, 50);
+
+  if (a.qrImg) {
+    const img = document.createElement('img');
+    img.src = a.qrImg;
+    img.alt = 'Mã QR';
+    $('#qr').appendChild(img);
+    NT.hasQr = 1;
+    NT.qrImgUrl = a.qrImg;
+    $('#qi').textContent = `${a.holder} · ${bankName(a)}${amt > 0 ? ' · ' + M(amt) : ''}`;
+    return;
+  }
+
+  if (a.bin && a.bin !== 'OTHER' && amt > 0) {
+    new QRCode($('#qr'), {
+      text: vqr(a, amt, msg),
+      width: 230,
+      height: 230,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    NT.hasQr = 1;
+    $('#qi').textContent = `${M(amt)} · ${msg}`;
+  }
+}
+
+async function dataUrlToBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return await res.blob();
+}
+
+async function qblob() {
+  if (!NT.hasQr) return null;
+  if (NT.qrImgUrl) return await dataUrlToBlob(NT.qrImgUrl);
+  const c = $('#qr canvas');
+  return c ? new Promise(r => c.toBlob(r)) : null;
+}
+
+async function shareN() {
+  const t = $('#nt').value;
+  const b = await qblob();
+  const f = b ? [new File([b], 'qr-' + get(NT.id).code + '.png', { type: 'image/png' })] : null;
+  try {
+    if (f && navigator.canShare?.({ files: f })) {
+      await navigator.share({ text: t, files: f });
+    } else if (navigator.share) {
+      await navigator.share({ text: t });
+    } else {
+      await navigator.clipboard.writeText(t);
+      alert('Đã sao chép nội dung');
+    }
+  } catch (e) {}
+}
+
+async function saveQR() {
+  const b = await qblob();
+  if (!b) return alert('Không có ảnh QR (đã chọn tiền mặt, đã thu đủ, hoặc tài khoản chưa có mã QR).');
+  const f = new File([b], 'qr.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); } catch (e) {}
+  } else {
+    const l = document.createElement('a');
+    l.href = URL.createObjectURL(b);
+    l.download = 'qr.png';
+    l.click();
+  }
+}
+
+// ---------- Cài đặt ----------
+function handleQrFile(input) {
+  const file = input.files?.[0];
+  if (!file) { NEW_QR_DATA = ''; return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 600;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      NEW_QR_DATA = canvas.toDataURL('image/png', 0.9);
+      const prev = $('#qrPrev');
+      if (prev) prev.innerHTML = `<img src="${NEW_QR_DATA}" class="qr-thumb" alt="QR"> <span class="sub">✓ Đã chọn ảnh QR</span>`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function shareAccount(id) {
+  const a = S.a.find(x => x.id === id);
+  if (!a) return;
+  const text = `💳 THÔNG TIN TÀI KHOẢN THANH TOÁN:\n\nChủ tài khoản: ${a.holder}\nSố tài khoản: ${a.num}\nNgân hàng: ${bankName(a)}${a.note ? `\nGhi chú: ${a.note}` : ''}`;
+
+  let blob = null;
+  if (a.qrImg) {
+    blob = await dataUrlToBlob(a.qrImg);
+  } else if (a.bin && a.bin !== 'OTHER') {
+    const div = document.createElement('div');
+    new QRCode(div, { text: vqr(a, 0, ''), width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+    const c = div.querySelector('canvas');
+    if (c) blob = await new Promise(r => c.toBlob(r));
+  }
+
+  const files = blob ? [new File([blob], `QR-${noacc(a.holder).replace(/\s+/g, '_')}.png`, { type: 'image/png' })] : null;
+  try {
+    if (files && navigator.canShare?.({ files })) {
+      await navigator.share({ text, files });
+    } else if (navigator.share) {
+      await navigator.share({ text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      alert('Đã sao chép thông tin tài khoản:\n\n' + text);
+    }
+  } catch (e) {}
+}
+
+function setV() {
+  return `
+  <div class="hdr">
+    <h1>CÀI ĐẶT</h1>
+    <button class="b2" onclick="cycleTheme()">${themeLabel()}</button>
+  </div>
+  <div class="pad">
+    <h3>Giao diện</h3>
+    <div class="row-sp" style="padding:4px 0">
+      <div>
+        <b>Chế độ Ngày / Đêm</b>
+        <div class="sub">Tự động theo hệ thống hoặc chọn cố định</div>
+      </div>
+      <select style="width:auto;margin:0" onchange="setTheme(this.value)">
+        <option value="auto" ${S.theme === 'auto' ? 'selected' : ''}>Tự động</option>
+        <option value="light" ${S.theme === 'light' ? 'selected' : ''}>Ban ngày</option>
+        <option value="dark" ${S.theme === 'dark' ? 'selected' : ''}>Ban đêm</option>
+      </select>
+    </div>
+
+    <h3>Tài khoản ngân hàng & Mã QR (${S.a.length})</h3>
+    <div>
+      ${S.a.map(a => `
+        <div class="item" style="cursor:default">
+          <div style="display:flex;gap:12px;align-items:center">
+            ${a.qrImg ? `<img src="${a.qrImg}" class="qr-thumb" alt="QR">` : ''}
+            <div style="flex:1">
+              <div class="row-sp">
+                <b>${E(a.holder)}</b>
+                ${a.def ? '<span class="badge badge-fill">Mặc định</span>' : ''}
+              </div>
+              <div class="sub">${E(bankName(a))} · <b class="mono">${E(a.num)}</b></div>
+              ${a.note ? `<div class="sub">${E(a.note)}</div>` : ''}
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:0">
+            <button style="min-height:36px;padding:6px 12px;font-size:13px" onclick="shareAccount('${a.id}')">Chia sẻ Zalo / Ảnh QR</button>
+            <button class="bd" style="flex:none;min-height:36px;padding:6px 12px;font-size:13px" onclick="delA('${a.id}')">Xóa</button>
+          </div>
+        </div>`).join('') || '<p class="sub">Chưa có tài khoản nào.</p>'}
+    </div>
+
+    <details ${S.a.length ? '' : 'open'}>
+      <summary>+ Thêm tài khoản ngân hàng mới</summary>
+      <div style="margin-top:8px">
+        <label>Ngân hàng
+          <select id="ab" onchange="$('#customBankWrap').style.display=this.value==='OTHER'?'block':'none'">
+            ${Object.entries(BANKS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}
+          </select>
+        </label>
+        <div id="customBankWrap" style="display:none">
+          <label>Tên ngân hàng (tự nhập)<input id="acb" placeholder="VD: Ngân hàng SHB"></label>
+        </div>
+        <label>Số tài khoản<input id="an" inputmode="numeric"></label>
+        <label>Tên chủ tài khoản<input id="ah" placeholder="VD: CÔNG TY KINGDOOR hoặc PHÙNG TUẤN BÁCH"></label>
+        <label>Ghi chú phân biệt<input id="ao" placeholder="VD: TK Công ty, TK Cá nhân..."></label>
+        <label>Tải ảnh mã QR của bạn (tùy chọn)
+          <input type="file" accept="image/*" onchange="handleQrFile(this)">
+        </label>
+        <div id="qrPrev" style="display:flex;align-items:center;gap:10px;margin-top:8px"></div>
+        <label class="chk">
+          <input type="checkbox" id="ad">
+          <span>Đặt làm tài khoản mặc định</span>
+        </label>
+        <button style="margin-top:10px;width:100%" onclick="addA()">Lưu tài khoản</button>
+      </div>
+    </details>
+
+    <h3>Xuất danh sách đơn hàng</h3>
+    <div class="g2">
+      <label>Từ ngày<input type="date" id="xf"></label>
+      <label>Đến ngày<input type="date" id="xt"></label>
+    </div>
+    <div class="row">
+      <button onclick="exportXLSX()">Xuất Excel (.xlsx)</button>
+      <button class="b2" onclick="csv()">Xuất CSV</button>
+    </div>
+
+    <h3>Sao lưu & Phục hồi dữ liệu</h3>
+    <div class="row"><button class="b2" onclick="bk()">Tải file sao lưu (.json)</button></div>
+    <label>Khôi phục từ file sao lưu (.json)<input type="file" accept=".json,application/json" onchange="rs(this.files[0])"></label>
+  </div>`;
+}
+
+async function addA() {
+  const num = $('#an').value.trim(), h = $('#ah').value.trim(), bin = $('#ab').value;
+  const customBank = $('#acb')?.value.trim() || '';
+  if (!num || !h) return alert('Vui lòng nhập số tài khoản và tên chủ tài khoản.');
+  if (bin === 'OTHER' && !customBank) return alert('Vui lòng nhập tên ngân hàng.');
+  const a = {
+    id: uid(),
+    bin,
+    customBank,
+    num,
+    holder: h.toUpperCase(),
+    note: $('#ao').value.trim(),
+    qrImg: NEW_QR_DATA || '',
+    def: $('#ad').checked
+  };
+  if (a.def) {
+    for (const x of S.a.filter(x => x.def)) {
+      x.def = false;
+      await db.accounts.put(x);
+    }
+  }
+  await db.accounts.put(a);
+  NEW_QR_DATA = '';
+  await load();
+}
+
+async function delA(id) {
+  if (confirm('Xóa tài khoản này?')) {
+    await db.accounts.delete(id);
+    await load();
+  }
+}
+
+function dl(name, blob) {
+  const l = document.createElement('a');
+  l.href = URL.createObjectURL(blob);
+  l.download = name;
+  l.click();
+}
+
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    alert('Thư viện Excel chưa tải xong (cần mở mạng lần đầu để lưu bộ nhớ đệm). Hệ thống sẽ xuất tạm file CSV.');
+    return csv();
+  }
+  const f = $('#xf').value, t = $('#xt').value;
+  const filtered = S.o.filter(o => (!f || o.date >= f) && (!t || o.date <= t));
+  if (!filtered.length) return alert('Không có đơn hàng nào trong khoảng thời gian đã chọn.');
+
+  const rows = filtered.map((o, idx) => ({
+    'STT': idx + 1,
+    'Mã đơn': o.code,
+    'Ngày tạo': o.date,
+    'Tên khách hàng': o.name,
+    'Số điện thoại': o.phone,
+    'Địa chỉ': o.addr,
+    'Nội dung đơn hàng': o.desc,
+    'Giá trị ban đầu': o.base || 0,
+    'Phát sinh tăng': o.up || 0,
+    'Phát sinh giảm': o.down || 0,
+    'Chiết khấu': o.disc || 0,
+    'VAT': o.vat ? (o.vm === 'excl' ? `Chưa gồm (${o.rate}%)` : `Đã gồm (${o.rate}%)`) : 'Không VAT',
+    'Tổng giá trị': o.total || 0,
+    'Đã thanh toán': paid(o),
+    'Còn nợ': owed(o),
+    'Tiến độ đơn': ST[o.st],
+    'Trạng thái thanh toán': ps(o)[0],
+    'Hạn thanh toán': o.due || '',
+    'Tài khoản / Hình thức': accDisplayName(o.acc),
+    'Ghi chú': o.note || ''
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 5 }, { wch: 14 }, { wch: 12 }, { wch: 22 }, { wch: 14 },
+    { wch: 25 }, { wch: 28 }, { wch: 15 }, { wch: 14 }, { wch: 14 },
+    { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 },
+    { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 26 }, { wch: 24 }
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'DanhSachDonHang');
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  dl(`Kingdoor-DonHang-${today()}.xlsx`, new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}
+
+function csv() {
+  const f = $('#xf').value, t = $('#xt').value, q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const r = S.o.filter(o => (!f || o.date >= f) && (!t || o.date <= t))
+    .map(o => [o.code, o.name, o.phone, o.total, paid(o), owed(o), ST[o.st] + ' / ' + ps(o)[0], o.date].map(q).join(','));
+  dl(`don-hang-${today()}.csv`, new Blob(['\ufeff' + ['Mã đơn,Tên khách,Số điện thoại,Tổng giá trị,Đã thanh toán,Còn nợ,Trạng thái,Ngày tạo', ...r].join('\n')], { type: 'text/csv;charset=utf-8' }));
+}
+
+function bk() {
+  dl(`kingdoor-backup-${today()}.json`, new Blob([JSON.stringify({ app: 'kingdoor', v: 3, orders: S.o, accounts: S.a })], { type: 'application/json' }));
+}
+
+async function rs(file) {
+  if (!file) return;
+  try {
+    const j = JSON.parse(await file.text());
+    if (j.app != 'kingdoor' || !Array.isArray(j.orders) || !Array.isArray(j.accounts) || j.orders.some(o => !o.id || !Array.isArray(o.terms) || !Array.isArray(o.pays))) throw 0;
+    if (!confirm(`File có ${j.orders.length} đơn và ${j.accounts.length} tài khoản. Dữ liệu hiện tại sẽ bị thay thế. Tiếp tục?`)) return;
+    await db.transaction('rw', db.orders, db.accounts, async () => {
+      await db.orders.clear();
+      await db.accounts.clear();
+      await db.orders.bulkPut(j.orders);
+      await db.accounts.bulkPut(j.accounts);
+    });
+    await load();
+    alert('Đã phục hồi dữ liệu.');
+  } catch (e) {
+    alert('File không hợp lệ. Dữ liệu hiện tại được giữ nguyên.');
+  }
+}
+
+navigator.serviceWorker?.register('sw.js');
+load();
+</script>
+</body>
+</html>
